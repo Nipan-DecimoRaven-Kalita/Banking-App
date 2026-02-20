@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create account - Kodbank</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-animated"></div>
+  <nav class="topnav">
+    <a href="/" class="logo">Kodbank</a>
+    <div class="nav-links">
+      <a href="login.html" class="btn-nav btn-primary">Sign in</a>
+    </div>
+  </nav>
+  <main class="main-content">
+    <div class="container centered">
+      <div class="card">
+        <div class="logo standalone">Kodbank</div>
+        <h1>Create account</h1>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">Join Kodbank and get started with a default balance</p>
+        <div id="alert" class="alert" style="display: none;"></div>
+        <form id="registerForm">
+          <div class="form-group">
+            <label for="uid">UID (optional)</label>
+            <input type="text" id="uid" name="uid" placeholder="Leave blank to auto-generate">
+          </div>
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" placeholder="Choose a username" required>
+          </div>
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" placeholder="your@email.com" required>
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" placeholder="At least 6 characters" required minlength="6">
+          </div>
+          <div class="form-group">
+            <label for="phone">Phone</label>
+            <input type="text" id="phone" name="phone" placeholder="Phone (optional)">
+          </div>
+          <div class="form-group">
+            <label for="role">Role</label>
+            <input type="text" id="role" name="role" value="Customer" readonly>
+          </div>
+          <button type="submit" class="btn btn-primary" id="submitBtn">Create account</button>
+        </form>
+        <p class="link-row">Already have an account? <a href="login.html">Sign in</a></p>
+        <div class="secure-badge">🔒 Encrypted & secure</div>
+      </div>
+    </div>
+    <footer class="page-footer">
+      <p>© Kodbank. Your money is secure with us.</p>
+    </footer>
+  </main>
+  <script src="auth.js"></script>
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const alertEl = document.getElementById('alert');
+      hideAlert(alertEl);
+      btn.disabled = true;
+
+      const payload = {
+        username: document.getElementById('username').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        password: document.getElementById('password').value,
+        phone: document.getElementById('phone').value.trim() || undefined,
+        role: 'Customer'
+      };
+      const uid = document.getElementById('uid').value.trim();
+      if (uid) payload.uid = uid;
+
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          credentials: 'include'
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok) {
+          showAlert(alertEl, data.message || 'Registration successful.', 'success');
+          setTimeout(() => {
+            window.location.href = data.redirect || '/login.html';
+          }, 800);
+        } else {
+          showAlert(alertEl, data.error || 'Registration failed.', 'error');
+          btn.disabled = false;
+        }
+      } catch (err) {
+        showAlert(alertEl, 'Network error. Please try again.', 'error');
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

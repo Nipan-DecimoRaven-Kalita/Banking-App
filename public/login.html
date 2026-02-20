@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Kodbank</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-animated"></div>
+  <nav class="topnav">
+    <a href="/" class="logo">Kodbank</a>
+    <div class="nav-links">
+      <a href="login.html">Login</a>
+      <a href="register.html" class="btn-nav btn-primary">Create account</a>
+    </div>
+  </nav>
+  <main class="main-content">
+    <div class="container centered">
+      <div class="card">
+        <div class="logo standalone">Kodbank</div>
+        <h1>Welcome back</h1>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">Sign in to your account to continue</p>
+        <div id="alert" class="alert" style="display: none;"></div>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" placeholder="Enter your username" required autocomplete="username">
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+          </div>
+          <button type="submit" class="btn btn-primary" id="submitBtn">Sign in</button>
+        </form>
+        <p class="link-row">Don't have an account? <a href="register.html">Create account</a></p>
+        <div class="secure-badge">🔒 Secure login</div>
+      </div>
+    </div>
+    <footer class="page-footer">
+      <p>© Kodbank. Your money is secure with us.</p>
+    </footer>
+  </main>
+  <script src="auth.js"></script>
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const alertEl = document.getElementById('alert');
+      hideAlert(alertEl);
+      btn.disabled = true;
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+          credentials: 'include'
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok) {
+          showAlert(alertEl, data.message || 'Login successful.', 'success');
+          setTimeout(() => {
+            window.location.href = data.redirect || '/userdashboard';
+          }, 500);
+        } else {
+          showAlert(alertEl, data.error || 'Login failed.', 'error');
+          btn.disabled = false;
+        }
+      } catch (err) {
+        showAlert(alertEl, 'Network error. Please try again.', 'error');
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

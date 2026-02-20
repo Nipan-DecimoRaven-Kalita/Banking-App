@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Kodbank</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-animated"></div>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+  <nav class="topnav">
+    <a href="/userdashboard" class="logo">Kodbank</a>
+    <div class="nav-links">
+      <a href="/userdashboard">Dashboard</a>
+      <button type="button" class="btn-nav btn-logout" id="navLogoutBtn">Logout</button>
+    </div>
+  </nav>
+  <main class="main-content dashboard">
+    <div class="container wide">
+      <div class="welcome-bar">
+        <p>Welcome back, <strong id="welcomeUser">Customer</strong></p>
+      </div>
+
+      <div class="balance-card" id="balanceCard">
+        <div class="label">Available balance</div>
+        <div class="amount loading" id="balancePlaceholder">Tap "Check balance" to view</div>
+        <div class="amount" id="balanceAmount" style="display: none;">—</div>
+        <div class="hint">Your balance is updated when you check below.</div>
+      </div>
+
+      <h2>Quick actions</h2>
+      <div class="quick-actions">
+        <button type="button" class="quick-action-btn primary" id="checkBalanceBtn" title="Check your current balance">
+          <span class="icon">💰</span>
+          Check balance
+        </button>
+        <button type="button" class="quick-action-btn disabled" title="Coming soon" disabled>
+          <span class="icon">↔️</span>
+          Transfer
+          <span class="badge">Coming soon</span>
+        </button>
+        <button type="button" class="quick-action-btn disabled" title="Coming soon" disabled>
+          <span class="icon">📄</span>
+          Pay bill
+          <span class="badge">Coming soon</span>
+        </button>
+        <button type="button" class="quick-action-btn disabled" title="Coming soon" disabled>
+          <span class="icon">📋</span>
+          Statement
+          <span class="badge">Coming soon</span>
+        </button>
+      </div>
+
+      <div id="alert" class="alert" style="display: none;"></div>
+      <div id="balanceResult" class="balance-result">
+        Your balance is: <span class="amount" id="balanceResultAmount">0</span>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Recent activity</div>
+        <div class="placeholder-list">
+          <div class="placeholder-item">
+            <span class="icon">📌</span>
+            <span>No recent transactions yet. Use quick actions above when they’re available.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="dashboard-actions">
+        <button type="button" class="btn btn-primary btn-balance" id="checkBalanceBtn2">Check balance</button>
+        <button type="button" class="btn btn-logout" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+    <footer class="page-footer">
+      <p>© Kodbank · <a href="/login.html">Sign out</a></p>
+    </footer>
+  </main>
+  <script src="auth.js"></script>
+  <script src="confetti.js"></script>
+  <script>
+    const alertEl = document.getElementById('alert');
+    const balanceResult = document.getElementById('balanceResult');
+    const balanceResultAmount = document.getElementById('balanceResultAmount');
+    const balanceCard = document.getElementById('balanceCard');
+    const balancePlaceholder = document.getElementById('balancePlaceholder');
+    const balanceAmountEl = document.getElementById('balanceAmount');
+    const checkBalanceBtn = document.getElementById('checkBalanceBtn');
+    const checkBalanceBtn2 = document.getElementById('checkBalanceBtn2');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const navLogoutBtn = document.getElementById('navLogoutBtn');
+
+    function showBalance(value) {
+      const amount = typeof value === 'number' ? value.toLocaleString() : value;
+      balanceResultAmount.textContent = amount;
+      balanceAmountEl.textContent = amount;
+      balanceAmountEl.style.display = 'block';
+      balancePlaceholder.classList.add('loading');
+      balancePlaceholder.style.display = 'none';
+      balanceResult.classList.add('visible');
+      balanceCard.classList.remove('hidden');
+      if (window.confettiBurst) window.confettiBurst();
+    }
+
+    function hideBalance() {
+      balanceResult.classList.remove('visible');
+      balanceAmountEl.style.display = 'none';
+      balancePlaceholder.style.display = 'block';
+      balancePlaceholder.classList.add('loading');
+      balancePlaceholder.textContent = 'Tap "Check balance" to view';
+    }
+
+    function setLoadingBalance() {
+      balancePlaceholder.textContent = 'Loading…';
+      balancePlaceholder.classList.add('loading');
+    }
+
+    async function doCheckBalance() {
+      hideAlert(alertEl);
+      hideBalance();
+      setLoadingBalance();
+      checkBalanceBtn.disabled = true;
+      checkBalanceBtn2.disabled = true;
+
+      try {
+        const res = await fetch('/api/balance', { credentials: 'include' });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok) {
+          showBalance(data.balance);
+        } else {
+          if (res.status === 401) {
+            showAlert(alertEl, data.error || 'Session expired. Please sign in again.', 'error');
+            setTimeout(() => { window.location.href = '/login.html'; }, 2000);
+          } else {
+            showAlert(alertEl, data.error || 'Failed to load balance.', 'error');
+          }
+          balancePlaceholder.textContent = 'Tap "Check balance" to view';
+        }
+      } catch (err) {
+        showAlert(alertEl, 'Network error. Please try again.', 'error');
+        balancePlaceholder.textContent = 'Tap "Check balance" to view';
+      }
+
+      checkBalanceBtn.disabled = false;
+      checkBalanceBtn2.disabled = false;
+    }
+
+    checkBalanceBtn.addEventListener('click', doCheckBalance);
+    checkBalanceBtn2.addEventListener('click', doCheckBalance);
+
+    function doLogout() {
+      fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+      window.location.href = '/login.html';
+    }
+    logoutBtn.addEventListener('click', doLogout);
+    navLogoutBtn.addEventListener('click', doLogout);
+
+    fetch('/api/balance', { credentials: 'include' })
+      .then(r => {
+        if (r.status === 401) window.location.href = '/login.html';
+        return r.ok ? r.json() : null;
+      })
+      .then(data => {
+        if (data && data.balance !== undefined) {
+          document.getElementById('welcomeUser').textContent = 'Customer';
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
